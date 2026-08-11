@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KLR Lern-App · Nachschreibeklausur</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">KLR<span>.</span>Lernplan</div>
+  <nav class="tabs">
+    <button data-view="dashboard" class="active">Übersicht</button>
+    <button data-view="plan">Lernplan</button>
+    <button data-view="uebungen">Übungen</button>
+    <button data-view="karten">Karteikarten</button>
+    <button data-view="formeln">Formeln</button>
+    <button data-view="journal">Fehlerjournal</button>
+    <button data-view="timer">Timer</button>
+    <button data-view="einstellungen">Einstellungen</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="countdown" id="countdown"></div>
+  <button class="btn ghost sm" id="themeToggle" title="Hell/Dunkel umschalten">◐</button>
+</div>
+
+<main>
+
+  <!-- ============ ÜBERSICHT ============ -->
+  <section class="view active" id="view-dashboard">
+    <h1>Kosten- und Leistungsrechnung</h1>
+    <p class="sub">Lernplan zur Nachschreibeklausur · Prof. Theis · DHBW · 28 Tage</p>
+    <div class="grid c4" id="dashStats"></div>
+    <h2>Heute</h2>
+    <div class="card" id="dashHeute"></div>
+    <h2>Fortschritt je Woche</h2>
+    <div class="grid c4" id="dashWochen"></div>
+    <h2>Wenn die Zeit knapp wird</h2>
+    <div class="card" id="dashPrio"></div>
+  </section>
+
+  <!-- ============ LERNPLAN ============ -->
+  <section class="view" id="view-plan">
+    <h1>Lernplan</h1>
+    <p class="sub">Vier Wochen, 28 Tage. Klick auf einen Tag öffnet Theorie, Material und Übung. Das Kästchen links hakt den Tag ab.</p>
+    <div id="planListe"></div>
+    <div class="card">
+      <p style="margin:0;font-size:13.5px;color:var(--text-dim)"><b>Wichtigste Regel:</b> KLR wird durch Rechnen gelernt, nicht durch Lesen. Rechne jede Aufgabe erst selbst zu Ende, bevor du die Lösung ansiehst. Wenn du an einem Tag zu wenig Zeit hast, streiche die Theorie – nie die Übung.</p>
+    </div>
+  </section>
+
+  <!-- ============ TAGESANSICHT ============ -->
+  <section class="view daydetail" id="view-tag">
+    <div id="tagInhalt"></div>
+  </section>
+
+  <!-- ============ ÜBUNGSÜBERSICHT ============ -->
+  <section class="view" id="view-uebungen">
+    <h1>Übungen</h1>
+    <p class="sub">28 Aufgabentypen mit Zufallszahlen – jede Aufgabe lässt sich beliebig oft mit neuen Werten rechnen. Nach dem Prüfen erscheint der vollständige Rechenweg.</p>
+    <div id="uebungsListe"></div>
+  </section>
+
+  <!-- ============ EINZELAUFGABE ============ -->
+  <section class="view" id="view-uebung">
+    <div id="aufgabeInhalt"></div>
+  </section>
+
+  <!-- ============ KARTEIKARTEN ============ -->
+  <section class="view" id="view-karten">
+    <h1>Karteikarten</h1>
+    <p class="sub">Begriffe, Formeln und die Theoriefragen aus dem Lernplan. Karte anklicken zum Aufdecken.</p>
+    <div class="row" id="kartenFilter" style="margin-bottom:16px"></div>
+    <div id="kartenBox"></div>
+  </section>
+
+  <!-- ============ FORMELN ============ -->
+  <section class="view" id="view-formeln">
+    <h1>Formelblatt</h1>
+    <p class="sub">Der Lernplan empfiehlt, dieses Blatt einmal selbst abzuschreiben – das prägt sich ein.</p>
+    <div id="formelListe"></div>
+  </section>
+
+  <!-- ============ FEHLERJOURNAL ============ -->
+  <section class="view" id="view-journal">
+    <h1>Fehlerjournal</h1>
+    <p class="sub">Nach jeder Übung und nach der Probeklausur eintragen, was schiefgegangen ist. Am Tag der Fehleranalyse (So 06.09.) arbeitest du diese Liste gezielt durch.</p>
+    <div class="card">
+      <div class="grid c3" style="margin-bottom:10px">
+        <div><label class="fl">Thema</label><input type="text" id="jnThema" placeholder="z. B. BAB"></div>
+        <div><label class="fl">Kategorie</label><select id="jnKat">
+          <option>Verständnislücke</option><option>Schema nicht sicher</option>
+          <option>Rechenfehler</option><option>Flüchtigkeitsfehler</option><option>Zeitproblem</option>
+        </select></div>
+        <div><label class="fl">&nbsp;</label><button class="btn" onclick="journalNeu()" style="width:100%">Eintrag hinzufügen</button></div>
+      </div>
+      <label class="fl">Was ist passiert?</label>
+      <input type="text" id="jnText" placeholder="z. B. VwGKZ auf die HK der Erzeugung statt des Umsatzes bezogen">
+    </div>
+    <div class="card" id="journalListe"></div>
+  </section>
+
+  <!-- ============ TIMER ============ -->
+  <section class="view" id="view-timer">
+    <h1>Klausur-Timer</h1>
+    <p class="sub">Für Übungen unter Zeitdruck. Der Lernplan sieht die Ergebnistabelle in maximal 45 Minuten vor.</p>
+    <div class="card">
+      <div class="timer-display" id="timerDisplay">45:00</div>
+      <div class="row" style="justify-content:center;margin-top:18px">
+        <button class="btn" id="btnTimer" onclick="timerToggle()">Start</button>
+        <button class="btn ghost" onclick="timerReset()">Zurücksetzen</button>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <label class="fl" style="margin:0">Minuten</label>
+        <input type="number" id="timerMin" value="45" min="1" max="300" style="width:90px">
+        <button class="btn ghost sm" onclick="timerSet(20)">20</button>
+        <button class="btn ghost sm" onclick="timerSet(45)">45</button>
+        <button class="btn ghost sm" onclick="timerSet(90)">90</button>
+        <button class="btn ghost sm" onclick="timerSet(120)">120</button>
+      </div>
+      <p style="text-align:center;font-size:12.5px;color:var(--text-faint);margin:18px 0 0">Nach Ablauf zählt die Uhr negativ weiter – so siehst du, wie weit du über der Zeit lagst.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Klausurtaktik</h3>
+      <ol style="margin:0;padding-left:20px;line-height:1.8;font-size:14px">
+        <li>Erst alle Aufgaben überfliegen und die Punktzahlen notieren.</li>
+        <li>Mit dem sichersten Thema beginnen.</li>
+        <li>Zeitbudget je Aufgabe aus den Punkten ableiten und einhalten.</li>
+        <li>Rechenweg immer aufschreiben – auch bei falschem Ergebnis.</li>
+        <li>Theoriefragen nicht ans Ende schieben; das sind die schnellsten Punkte.</li>
+        <li>Einheiten und Vorzeichen hinschreiben („ungünstig", „Überschreitung").</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ EINSTELLUNGEN ============ -->
+  <section class="view" id="view-einstellungen">
+    <h1>Einstellungen</h1>
+    <p class="sub">Termine anpassen und Fortschritt verwalten. Alles wird lokal in diesem Browser gespeichert.</p>
+
+    <div class="card">
+      <h3 style="margin-top:0">Termine</h3>
+      <div class="grid c3">
+        <div><label class="fl">Erster Lerntag (Tag 1 von 28)</label><input type="date" id="setStart"></div>
+        <div><label class="fl">Klausurtermin</label><input type="date" id="setKlausur"></div>
+        <div><label class="fl">&nbsp;</label><button class="btn" id="btnSetSave" onclick="speichereEinstellungen()" style="width:100%">Termine speichern</button></div>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-faint);margin:12px 0 0">Alle 28 Lerntage verschieben sich automatisch mit dem Startdatum. Der Countdown oben rechts richtet sich nach dem Klausurtermin.</p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Fortschritt sichern</h3>
+      <div class="row">
+        <button class="btn ghost" onclick="exportieren()">Als Datei exportieren</button>
+        <label class="btn ghost" style="cursor:pointer;margin:0">Datei importieren
+          <input type="file" accept="application/json" onchange="importieren(this)" style="display:none"></label>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-faint);margin:12px 0 0">Nützlich, wenn du den Browser wechselst oder den Fortschritt sichern möchtest.</p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Zurücksetzen</h3>
+      <div class="row">
+        <button class="btn ghost" onclick="alleTageZuruecksetzen()">Häkchen im Lernplan</button>
+        <button class="btn ghost" onclick="statistikZuruecksetzen()">Aufgabenstatistik</button>
+        <button class="btn ghost" onclick="allesZuruecksetzen()" style="border-color:var(--err);color:var(--err)">Alles löschen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Über diese App</h3>
+      <p style="font-size:14px;margin:0 0 8px">Inhalte nach dem Lernplan zur KLR-Nachschreibeklausur (Prof. Theis, DHBW). Die Materialverweise zeigen auf die Dateien im Ordner <b>KLR_FIBU</b> – verschiebe den Ordner <code>webapp</code> nicht, sonst funktionieren die Links nicht mehr.</p>
+      <p style="font-size:13px;color:var(--text-dim);margin:0">Die Übungsaufgaben werden mit Zufallszahlen erzeugt und sind an den Aufgabentypen des Lernplans orientiert. Sie ersetzen nicht das Rechnen der Originalaufgaben aus Skript und Altklausur.</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="js/storage.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/generators.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
