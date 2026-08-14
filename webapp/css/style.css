@@ -199,5 +199,51 @@ label.fl { display: block; font-size: 12px; color: var(--text-dim); margin-botto
 .jdel { float: right; color: var(--text-faint); cursor: pointer; background: none; border: none; font-size: 15px; }
 .jdel:hover { color: var(--err); }
 
+/* ---------- Aufgabengitter (klausurähnliche Formulare) ---------- */
+.ghinweis {
+  font-size: 13px; color: var(--text-dim); margin: -4px 0 12px;
+  border-left: 3px solid var(--warn); padding: 6px 10px; background: var(--bg-3); border-radius: 0 6px 6px 0;
+}
+.gwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -2px; }
+table.gitter {
+  border-collapse: collapse; width: 100%; font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+table.gitter.breit { min-width: 900px; }
+table.gitter th, table.gitter td {
+  border: 1px solid var(--border); padding: 0; text-align: right;
+}
+table.gitter thead th {
+  background: var(--bg-3); font-weight: 600; font-size: 12px; padding: 6px 8px;
+  text-align: center; vertical-align: middle; line-height: 1.35;
+}
+table.gitter th.rowlab {
+  background: var(--bg-3); font-weight: 400; text-align: left; padding: 5px 9px;
+  min-width: 190px; max-width: 330px; font-size: 12.5px; line-height: 1.35;
+}
+table.gitter td { padding: 4px 8px; }
+table.gitter td.num, table.gitter td.mono { color: var(--text-dim); }
+table.gitter td.mono { font-family: var(--mono); font-size: 12px; text-align: left; }
+table.gitter td.gesperrt { background: repeating-linear-gradient(45deg, transparent, transparent 5px, var(--bg-3) 5px, var(--bg-3) 10px); }
+table.gitter td.gin, table.gitter td.gsel { padding: 0; }
+table.gitter td.gin input {
+  width: 100%; min-width: 92px; border: none; background: transparent; border-radius: 0;
+  padding: 6px 8px; text-align: right; font-size: 13px; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+table.gitter td.gsel select {
+  width: 100%; min-width: 110px; border: none; background: transparent; border-radius: 0;
+  padding: 5px 6px; font-size: 12.5px;
+}
+table.gitter input:focus, table.gitter select:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.gitter input.ok, table.gitter select.ok { background: rgba(63, 185, 80, .16); }
+table.gitter input.bad, table.gitter select.bad { background: rgba(248, 81, 73, .18); }
+table.gitter tr.sum td, table.gitter tr.sum th { border-top: 2px solid var(--text-faint); font-weight: 600; }
+table.gitter tr.erg th.rowlab, table.gitter tr.abschluss th.rowlab { font-weight: 600; color: var(--text); }
+table.gitter tr.erg td { background: rgba(77, 163, 255, .07); }
+table.gitter tr.abschluss td, table.gitter tr.abschluss th { border-top: 2px solid var(--text-faint); border-bottom: 3px double var(--text-faint); }
+table.gitter tbody tr:hover th.rowlab { color: var(--accent); }
+#score { line-height: 1.5; }
+
 .empty { color: var(--text-faint); font-size: 14px; font-style: italic; padding: 10px 0; }
 .badge-prio { background: var(--warn); color: #000; font-size: 11px; padding: 1px 6px; border-radius: 99px; font-weight: 600; }

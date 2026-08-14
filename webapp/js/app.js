@@ -7,7 +7,6 @@ const $$ = sel => Array.from(document.querySelectorAll(sel));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let aktuelleAufgabe = null;   // { genId, data, geprueft }
-let letzterTag = null;
 
 /* ============================================================
    Start
@@ -27,8 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
   speicherWarnung();
 });
 
-/* Warnt, wenn der Browser das Speichern blockiert (kommt bei manchen
-   Browsern vor, wenn die Datei direkt per Doppelklick geöffnet wird). */
+/* Warnt, wenn der Browser das Speichern blockiert. */
 function speicherWarnung() {
   if (SPEICHER_OK) return;
   const d = document.createElement('div');
@@ -41,9 +39,7 @@ function speicherWarnung() {
 }
 
 function bindeNavigation() {
-  $$('nav.tabs button').forEach(b => {
-    b.addEventListener('click', () => zeige(b.dataset.view));
-  });
+  $$('nav.tabs button').forEach(b => b.addEventListener('click', () => zeige(b.dataset.view)));
   $('#themeToggle').addEventListener('click', () => {
     document.body.classList.toggle('light');
     S.theme = document.body.classList.contains('light') ? 'light' : 'dark';
@@ -54,7 +50,7 @@ function bindeNavigation() {
 function zeige(view) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   $$('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-  window.scrollTo(0, 0);
+  if (window.scrollTo) window.scrollTo(0, 0);
 }
 
 /* ============================================================
@@ -83,7 +79,6 @@ function renderDashboard() {
   const ht = heutigerTag();
   const dTage = tageBis(S.klausur);
 
-  // Aufgabenstatistik
   let vers = 0, rich = 0;
   Object.values(S.stats).forEach(s => { vers += s.versuche || 0; rich += s.richtig || 0; });
   const quote = vers ? Math.round(rich * 100 / vers) : 0;
@@ -99,14 +94,12 @@ function renderDashboard() {
     <div class="stat"><div class="k">${S.journal.length}</div><div class="l">Einträge im Fehlerjournal</div>
       <div class="l" style="text-transform:none;letter-spacing:0;margin-top:6px">${S.journal.length ? 'zum Wiederholen' : 'noch nichts notiert'}</div></div>`;
 
-  // Heutiger Tag
   const box = $('#dashHeute');
   if (ht >= 0) {
     const t = tage.find(x => x.off === ht);
-    box.innerHTML = `<div class="row" style="justify-content:space-between">
-        <div><div class="ddate">Heute · ${fmtDatumLang(datumFuer(ht))} · Woche ${t.woche}</div>
-        <h2 style="margin:4px 0 6px">${esc(t.thema)}</h2>
-        <div style="color:var(--text-dim);font-size:14px">${esc(t.kurz)}</div></div></div>
+    box.innerHTML = `<div class="ddate">Heute · ${fmtDatumLang(datumFuer(ht))} · Woche ${t.woche}</div>
+      <h2 style="margin:4px 0 6px">${esc(t.thema)}</h2>
+      <div style="color:var(--text-dim);font-size:14px">${esc(t.kurz)}</div>
       <div class="row" style="margin-top:14px">
         <button class="btn" onclick="oeffneTag(${ht})">Zum Lerntag</button>
         ${t.aufgaben && t.aufgaben.length ? `<button class="btn ghost" onclick="starteAufgabe('${t.aufgaben[0]}')">Übung starten</button>` : ''}
@@ -119,7 +112,6 @@ function renderDashboard() {
       : `<p>Der geplante Zeitraum ist abgeschlossen. Wiederhole gezielt über die Übungen und dein Fehlerjournal – oder verschiebe das Startdatum in den Einstellungen.</p>`;
   }
 
-  // Wochenfortschritt
   $('#dashWochen').innerHTML = PLAN.map(w => {
     const e = w.tage.filter(t => S.done[t.off]).length;
     const p = Math.round(e * 100 / w.tage.length);
@@ -129,7 +121,6 @@ function renderDashboard() {
       <div class="l" style="margin-top:6px">${e}/${w.tage.length} Tage</div></div>`;
   }).join('');
 
-  // Prioritäten
   $('#dashPrio').innerHTML = `
     <p style="margin-top:0">Diese vier Aufgabentypen decken erfahrungsgemäß den größten Teil der Punkte ab. Wenn die Zeit knapp wird, in dieser Reihenfolge:</p>
     <ol style="margin:0 0 10px;padding-left:20px;line-height:2">
@@ -141,7 +132,7 @@ function renderDashboard() {
 }
 
 /* ============================================================
-   Lernplan – Wochen-Akkordeon
+   Lernplan
    ============================================================ */
 function renderPlan() {
   const ht = heutigerTag();
@@ -192,7 +183,6 @@ function toggleTag(off) {
 function oeffneTag(off) {
   const t = alleTage().find(x => x.off === off);
   if (!t) return;
-  letzterTag = off;
   const d = datumFuer(off);
   $('#tagInhalt').innerHTML = `
     <button class="btn ghost sm back" onclick="zeige('plan')">← Zurück zum Lernplan</button>
@@ -217,7 +207,7 @@ function oeffneTag(off) {
 }
 
 /* ============================================================
-   Übungen
+   Übungsübersicht
    ============================================================ */
 function renderUebungsliste() {
   const nachWoche = { 1: [], 2: [], 3: [], 4: [] };
@@ -229,38 +219,56 @@ function renderUebungsliste() {
       return `<div class="card" style="margin:0;cursor:pointer" onclick="starteAufgabe('${id}')">
         <div style="font-weight:600">${esc(m.name)} ${m.prio ? '<span class="badge-prio">Schwerpunkt</span>' : ''}</div>
         <div style="font-size:12.5px;color:var(--text-dim);margin-top:5px">
-          ${st ? `${st.versuche}× gerechnet · ${Math.round((st.felderRichtig || 0) * 100 / Math.max(1, st.felderGesamt || 1))} % der Teilaufgaben richtig` : 'noch nicht gerechnet'}
+          ${st ? `${st.versuche}× gerechnet · ${Math.round((st.felderRichtig || 0) * 100 / Math.max(1, st.felderGesamt || 1))} % der Felder richtig` : 'noch nicht gerechnet'}
         </div></div>`;
     }).join('')}</div>`).join('');
 }
 
+/* ============================================================
+   Aufgabe anzeigen
+   ============================================================ */
 function starteAufgabe(genId) {
   const gen = GEN[genId];
   if (!gen) { alert('Aufgabentyp nicht gefunden: ' + genId); return; }
-  const data = gen();
-  aktuelleAufgabe = { genId, data, geprueft: false };
+  aktuelleAufgabe = { genId, data: gen(), geprueft: false };
   zeichneAufgabe();
   zeige('uebung');
+}
+
+/* Alle Eingabezellen der aktuellen Aufgabe (Gitter + Einzelfelder) */
+function alleZellen() {
+  const out = [];
+  ((aktuelleAufgabe.data.gitter) || []).forEach(g =>
+    g.zeilen.forEach(z => z.zellen.forEach(c => { if (c.k) out.push(c); })));
+  return out;
 }
 
 function zeichneAufgabe() {
   const { genId, data } = aktuelleAufgabe;
   const meta = AUFGABEN_META[genId] || { name: data.titel };
+  const zellen = alleZellen();
+  const pflicht = zellen.filter(c => c.sol !== null).length + (data.felder || []).length;
+
   $('#aufgabeInhalt').innerHTML = `
     <button class="btn ghost sm back" onclick="zeige('uebungen')">← Zurück zur Aufgabenübersicht</button>
     <h1>${esc(data.titel)}</h1>
     <p class="sub">${esc(meta.name)}${meta.prio ? ' · Prüfungsschwerpunkt' : ''} · Zahlen werden bei jedem Aufruf neu erzeugt</p>
     <div class="card task-q">${data.frage}</div>
-    ${data.felder.length ? `<div class="card"><h3 style="margin-top:0">Deine Lösung</h3>
-      <div class="answers">${data.felder.map(feldHtml).join('')}</div>
-      <div class="row" style="margin-top:6px">
-        <button class="btn" id="btnPruefen" onclick="pruefeAufgabe()">Prüfen</button>
+    ${(data.gitter || []).map(gitterHtml).join('')}
+    ${(data.felder || []).length ? `<div class="card"><h3 style="margin-top:0">Beurteilung</h3>
+      <div class="answers">${data.felder.map(feldHtml).join('')}</div></div>` : ''}
+    ${pflicht ? `<div class="card"><div class="row">
+        <button class="btn" onclick="pruefeAufgabe()">Prüfen</button>
         <button class="btn ghost" onclick="zeigeLoesung()">Lösungsweg anzeigen</button>
         <button class="btn ghost" onclick="starteAufgabe('${genId}')">Neue Zahlen</button>
+        <button class="btn ghost" onclick="leereGitter()">Eingaben löschen</button>
         <span id="score" class="scorebadge" style="display:none"></span>
       </div>
-      <p style="font-size:12.5px;color:var(--text-faint);margin:12px 0 0">Zahlen kannst du deutsch (1.234,56) oder englisch (1234.56) eingeben. Runde erst am Ende.</p>
-      </div>` : `<div class="card"><div class="row">
+      <p style="font-size:12.5px;color:var(--text-faint);margin:12px 0 0">
+        ${pflicht} auszufüllende Felder. Mit <b>Tab</b> springst du zum nächsten. Zahlen deutsch (1.234,56) oder englisch (1234.56) – erst am Ende runden.
+        <b>Klausurstreng:</b> Felder, die leer bleiben müssen, werden als Fehler gewertet, wenn du sie befüllst.</p>
+      </div>`
+      : `<div class="card"><div class="row">
         <button class="btn" onclick="zeigeLoesung()">Musterantwort anzeigen</button>
         <button class="btn ghost" onclick="starteAufgabe('${genId}')">Nächste Frage</button></div></div>`}
     <div id="loesung"></div>
@@ -271,8 +279,28 @@ function zeichneAufgabe() {
           <option>Verständnislücke</option><option>Schema nicht sicher</option>
           <option>Rechenfehler</option><option>Flüchtigkeitsfehler</option><option>Zeitproblem</option>
         </select>
-        <button class="btn ghost" onclick="journalAusAufgabe()">Ins Journal</button>
+        <button class="btn ghost" onclick="journalAusAufgabe(this)">Ins Journal</button>
       </div></div>`;
+}
+
+function gitterHtml(g) {
+  const kopf = (g.kopf || []).map(r => '<tr>' + r.map(h =>
+    `<th${h.cs > 1 ? ` colspan="${h.cs}"` : ''}${h.rs > 1 ? ` rowspan="${h.rs}"` : ''}${h.cls ? ` class="${h.cls}"` : ''}>${esc(h.t)}</th>`).join('') + '</tr>').join('');
+  const body = g.zeilen.map(z =>
+    `<tr${z.cls ? ` class="${z.cls}"` : ''}><th class="rowlab">${esc(z.label)}</th>${z.zellen.map(zelleHtml).join('')}</tr>`).join('');
+  return `<div class="card">
+    <h3 style="margin-top:0">${esc(g.titel)}</h3>
+    ${g.hinweis ? `<p class="ghinweis">${esc(g.hinweis)}</p>` : ''}
+    <div class="gwrap"><table class="gitter${g.breit ? ' breit' : ''}">
+      ${kopf ? '<thead>' + kopf + '</thead>' : ''}<tbody>${body}</tbody></table></div></div>`;
+}
+
+function zelleHtml(c) {
+  if (c.x) return '<td class="gesperrt"></td>';
+  if (c.k && c.opts) return `<td class="gsel"><select id="f_${c.k}">
+    <option value=""></option>${c.opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></td>`;
+  if (c.k) return `<td class="gin"><input type="text" id="f_${c.k}" inputmode="decimal" autocomplete="off" spellcheck="false"></td>`;
+  return `<td${c.cls ? ` class="${c.cls}"` : ''}>${c.t !== undefined ? esc(c.t) : ''}</td>`;
 }
 
 function feldHtml(fd) {
@@ -285,46 +313,87 @@ function feldHtml(fd) {
   }
   return `<div class="ansfield" id="fw_${fd.k}">
     <label class="fl">${esc(fd.label)}${fd.unit ? ' <span style="color:var(--text-faint)">in ' + esc(fd.unit) + '</span>' : ''}</label>
-    <input type="text" id="f_${fd.k}" inputmode="decimal" autocomplete="off"
-      onkeydown="if(event.key==='Enter')pruefeAufgabe()">
+    <input type="text" id="f_${fd.k}" inputmode="decimal" autocomplete="off">
     <div class="fb"></div></div>`;
 }
 
+function leereGitter() {
+  $$('#aufgabeInhalt input, #aufgabeInhalt select').forEach(el => {
+    if (el.id && el.id.indexOf('f_') === 0) { el.value = ''; el.classList.remove('ok', 'bad'); el.title = ''; }
+  });
+  $$('#aufgabeInhalt .ansfield').forEach(w => { w.classList.remove('correct', 'wrong'); const f = w.querySelector('.fb'); if (f) f.textContent = ''; });
+  const sc = $('#score'); if (sc) sc.style.display = 'none';
+}
+
+/* ============================================================
+   Klausurstrenge Prüfung
+   ============================================================ */
 function pruefeAufgabe() {
   const { genId, data } = aktuelleAufgabe;
-  let richtig = 0;
-  data.felder.forEach(fd => {
-    const el = $('#f_' + fd.k), wrap = $('#fw_' + fd.k), fb = wrap.querySelector('.fb');
-    wrap.classList.remove('correct', 'wrong');
-    if (fd.type === 'select') {
-      const v = el.value;
-      if (!v) { fb.textContent = 'noch nicht beantwortet'; return; }
-      if (v === fd.sol) { wrap.classList.add('correct'); fb.textContent = 'richtig'; richtig++; }
-      else { wrap.classList.add('wrong'); fb.textContent = 'falsch – richtig ist: ' + fd.sol; }
-    } else {
-      const v = parseZahl(el.value);
-      if (isNaN(v)) { fb.textContent = 'noch keine Zahl eingegeben'; return; }
-      if (Math.abs(v - fd.sol) <= (fd.tol || 0.51)) { wrap.classList.add('correct'); fb.textContent = 'richtig'; richtig++; }
-      else { wrap.classList.add('wrong'); fb.textContent = 'falsch – richtig: ' + nf(fd.sol, Math.abs(fd.sol) >= 1000 && Number.isInteger(fd.sol) ? 0 : 2) + (fd.unit ? ' ' + fd.unit : ''); }
+  let pflicht = 0, richtig = 0, offen = 0, falschBefuellt = 0;
+
+  const zeigeZahl = sol => nf(sol, Number.isInteger(sol) ? 0 : 2);
+
+  alleZellen().forEach(c => {
+    const el = $('#f_' + c.k);
+    if (!el) return;
+    el.classList.remove('ok', 'bad');
+    el.title = '';
+    const roh = (el.value || '').trim();
+
+    if (c.opts) {
+      if (c.sol === null) { if (roh) { el.classList.add('bad'); el.title = 'Dieses Feld muss leer bleiben'; falschBefuellt++; } return; }
+      pflicht++;
+      if (!roh) { offen++; return; }
+      if (roh === c.sol) { el.classList.add('ok'); richtig++; }
+      else { el.classList.add('bad'); el.title = 'Richtig: ' + c.sol; }
+      return;
     }
+
+    if (c.sol === null) {
+      if (roh) { el.classList.add('bad'); el.title = 'Dieses Feld muss leer bleiben'; falschBefuellt++; }
+      return;
+    }
+
+    pflicht++;
+    const v = parseZahl(roh);
+    if (isNaN(v)) { offen++; el.title = 'noch nicht ausgefüllt'; return; }
+    if (Math.abs(v - c.sol) <= (c.tol || 0.51)) { el.classList.add('ok'); richtig++; }
+    else { el.classList.add('bad'); el.title = 'Richtig: ' + zeigeZahl(c.sol); }
   });
 
-  const n = data.felder.length;
+  (data.felder || []).forEach(fd => {
+    const el = $('#f_' + fd.k), wrap = $('#fw_' + fd.k);
+    if (!el || !wrap) return;
+    const fb = wrap.querySelector('.fb');
+    wrap.classList.remove('correct', 'wrong');
+    pflicht++;
+    const roh = (el.value || '').trim();
+    if (!roh) { fb.textContent = 'noch nicht beantwortet'; offen++; return; }
+    const ok = fd.type === 'select'
+      ? roh === fd.sol
+      : Math.abs(parseZahl(roh) - fd.sol) <= (fd.tol || 0.51);
+    if (ok) { wrap.classList.add('correct'); fb.textContent = 'richtig'; richtig++; }
+    else { wrap.classList.add('wrong'); fb.textContent = 'falsch – richtig: ' + (fd.type === 'select' ? fd.sol : zeigeZahl(fd.sol)); }
+  });
+
   const sc = $('#score');
   sc.style.display = '';
-  sc.textContent = `${richtig} von ${n} richtig`;
-  sc.style.color = richtig === n ? 'var(--ok)' : (richtig === 0 ? 'var(--err)' : 'var(--warn)');
+  sc.innerHTML = `<b>${richtig} von ${pflicht}</b> Pflichtfeldern richtig`
+    + (offen ? ` · ${offen} noch offen` : '')
+    + (falschBefuellt ? ` · <span style="color:var(--err)">${falschBefuellt} Feld${falschBefuellt > 1 ? 'er' : ''} befüllt, das leer bleiben muss</span>` : '');
+  sc.style.borderColor = (richtig === pflicht && !falschBefuellt) ? 'var(--ok)' : (richtig === 0 ? 'var(--err)' : 'var(--warn)');
 
   if (!aktuelleAufgabe.geprueft) {
     aktuelleAufgabe.geprueft = true;
     const st = S.stats[genId] || { versuche: 0, richtig: 0, felderGesamt: 0, felderRichtig: 0 };
-    st.versuche++; st.felderGesamt += n; st.felderRichtig += richtig;
-    if (richtig === n) st.richtig++;
+    st.versuche++; st.felderGesamt += pflicht; st.felderRichtig += richtig;
+    if (richtig === pflicht && !falschBefuellt) st.richtig++;
     S.stats[genId] = st;
     save();
     renderDashboard(); renderUebungsliste();
   }
-  if (richtig < n) zeigeLoesung();
+  if (richtig < pflicht || falschBefuellt) zeigeLoesung();
 }
 
 function zeigeLoesung() {
@@ -335,7 +404,7 @@ function zeigeLoesung() {
   if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function journalAusAufgabe() {
+function journalAusAufgabe(btn) {
   const txt = $('#jNotiz').value.trim();
   if (!txt) { $('#jNotiz').focus(); return; }
   const meta = AUFGABEN_META[aktuelleAufgabe.genId] || {};
@@ -347,8 +416,7 @@ function journalAusAufgabe() {
   save();
   $('#jNotiz').value = '';
   renderJournal(); renderDashboard();
-  const b = event.target; const alt = b.textContent;
-  b.textContent = '✓ Gespeichert'; setTimeout(() => b.textContent = alt, 1600);
+  if (btn) { const alt = btn.textContent; btn.textContent = '✓ Gespeichert'; setTimeout(() => btn.textContent = alt, 1600); }
 }
 
 /* ============================================================
@@ -365,8 +433,7 @@ function renderKarten() {
 
 function waehleKategorie(kat) {
   $$('#kartenFilter button').forEach(b => b.classList.toggle('ghost', b.dataset.kat !== kat));
-  kartenSet = kat === 'Alle' ? KARTEN.slice() : KARTEN.filter(k => k.k === kat);
-  kartenSet = kartenSet.map((k, i) => k).sort(() => Math.random() - 0.5);
+  kartenSet = (kat === 'Alle' ? KARTEN.slice() : KARTEN.filter(k => k.k === kat)).sort(() => Math.random() - 0.5);
   kartenPos = 0; kartenOffen = false;
   zeichneKarte();
 }
@@ -401,11 +468,9 @@ function karteWechseln(d) {
 function renderFormeln() {
   $('#formelListe').innerHTML = FORMELN.map(g => `<div class="card">
     <h3 style="margin-top:0">${esc(g.g)}</h3>
-    ${tbl2(g.items)}</div>`).join('');
-}
-function tbl2(items) {
-  return '<table class="dt"><tbody>' + items.map(it =>
-    `<tr><td style="width:40%">${esc(it[0])}</td><td style="font-family:var(--mono);font-size:13px">${esc(it[1])}</td></tr>`).join('') + '</tbody></table>';
+    <table class="dt"><tbody>${g.items.map(it =>
+      `<tr><td style="width:40%">${esc(it[0])}</td><td style="font-family:var(--mono);font-size:13px">${esc(it[1])}</td></tr>`).join('')}</tbody></table>
+    </div>`).join('');
 }
 
 /* ============================================================
@@ -445,18 +510,15 @@ let tState = { rest: 0, lauf: false, iv: null };
 function timerAnzeigen() {
   if (!tState.rest) tState.rest = (S.timerMin || 45) * 60;
   const v = Math.abs(tState.rest);
-  const txt = (tState.rest < 0 ? '−' : '') + String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
-  const el = $('#timerDisplay');
-  el.textContent = txt;
-  el.classList.toggle('over', tState.rest <= 0);
+  $('#timerDisplay').textContent = (tState.rest < 0 ? '−' : '') + String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+  $('#timerDisplay').classList.toggle('over', tState.rest <= 0);
   $('#btnTimer').textContent = tState.lauf ? 'Pause' : 'Start';
 }
 
 function timerToggle() {
   tState.lauf = !tState.lauf;
-  if (tState.lauf) {
-    tState.iv = setInterval(() => { tState.rest--; timerAnzeigen(); }, 1000);
-  } else { clearInterval(tState.iv); }
+  if (tState.lauf) tState.iv = setInterval(() => { tState.rest--; timerAnzeigen(); }, 1000);
+  else clearInterval(tState.iv);
   timerAnzeigen();
 }
 function timerReset() {
@@ -516,8 +578,7 @@ function importieren(input) {
   const fr = new FileReader();
   fr.onload = () => {
     try {
-      const obj = JSON.parse(fr.result);
-      S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), obj);
+      S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(fr.result));
       save();
       renderKopf(); renderDashboard(); renderPlan(); renderUebungsliste(); renderJournal(); renderEinstellungen();
       alert('Fortschritt erfolgreich geladen.');
